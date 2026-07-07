@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}{{ farmer.name }}'s Profile - AGRICONNECT{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-circle fa-5x text-primary mb-3"></i>
+                    <h3 class="card-title">{{ farmer.name }}</h3>
+                    <p class="text-muted">{{ farmer.email }}</p>
+                    <p class="text-muted">
+                        <i class="fas fa-phone-alt me-2"></i>{{ farmer.mobile }}
+                    </p>
+                    <p class="text-muted">
+                        <i class="fas fa-map-marker-alt me-2"></i>{{ farmer.location }}
+                    </p>
+                    <div class="d-flex justify-content-center align-items-center gap-2 mb-3">
+                        <div class="text-warning">
+                            {% set avg_rating = (farmer.reviews_received|sum(attribute='rating') / farmer.reviews_received|length) if farmer.reviews_received|length > 0 else 0 %}
+                            {% for i in range(avg_rating|round|int) %}
+                            <i class="fas fa-star"></i>
+                            {% endfor %}
+                            {% for i in range(5 - avg_rating|round|int) %}
+                            <i class="far fa-star"></i>
+                            {% endfor %}
+                        </div>
+                        <span class="text-muted">({{ farmer.reviews_received|length }} reviews)</span>
+                    </div>
+                    <p class="text-muted">Member since {{ farmer.created_at.strftime('%B %Y') }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Available Vegetables</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        {% for vegetable in farmer.vegetables %}
+                        <div class="col-md-4 col-sm-6">
+                            <div class="card h-100 shadow-sm {% if vegetable.stock == 0 %}out-of-stock{% endif %}">
+                                <img src="{{ vegetable.image_url }}" class="card-img-top" alt="{{ vegetable.name }}" style="height: 120px; object-fit: cover;">
+                                {% if vegetable.stock == 0 %}
+                                <div class="position-absolute top-0 end-0 m-2">
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                </div>
+                                {% endif %}
+                                <div class="card-body p-2">
+                                    <h6 class="card-title mb-1">{{ vegetable.name }}</h6>
+                                    <div class="small text-muted mb-1">
+                                        <span class="me-2">₹{{ vegetable.price }}/kg</span>
+                                        <span class="{% if vegetable.stock == 0 %}text-danger{% endif %}">
+                                            {% if vegetable.stock > 0 %}
+                                            Stock: {{ vegetable.stock }} kg
+                                            {% else %}
+                                            Out of Stock
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <p class="card-text small mb-2">{{ vegetable.description[:50] }}{% if vegetable.description|length > 50 %}...{% endif %}</p>
+                                    {% if current_user.is_authenticated and current_user.user_type == 'customer' %}
+                                    <form method="POST" action="{{ url_for('add_to_cart', vegetable_id=vegetable.id) }}" class="mt-2">
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" 
+                                                   class="form-control" 
+                                                   name="quantity" 
+                                                   min="0.1" 
+                                                   step="0.1"
+                                                   max="{{ vegetable.stock }}" 
+                                                   placeholder="Qty (kg)" 
+                                                   required
+                                                   {% if vegetable.stock == 0 %}disabled{% endif %}>
+                                            <button type="submit" 
+                                                    class="btn btn-primary btn-sm" 
+                                                    {% if vegetable.stock == 0 %}disabled{% endif %}>
+                                                <i class="fas fa-cart-plus"></i> Add to Cart
+                                            </button>
+                                        </div>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Customer Reviews</h5>
+                </div>
+                <div class="card-body">
+                    {% if farmer.reviews_received %}
+                        {% for review in farmer.reviews_received|sort(attribute='created_at', reverse=true) %}
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">{{ review.vegetable.name }}</h6>
+                                    <div class="text-warning">
+                                        {% for i in range(review.rating) %}
+                                        <i class="fas fa-star"></i>
+                                        {% endfor %}
+                                        {% for i in range(5 - review.rating) %}
+                                        <i class="far fa-star"></i>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <p class="card-text">{{ review.comment }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">By {{ review.customer.name }}</small>
+                                    <small class="text-muted">{{ review.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center text-muted my-3">No reviews yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.rating-badge {
+    background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    color: #000;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.rating-badge i {
+    margin-right: 5px;
+}
+
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+}
+
+.out-of-stock {
+    opacity: 0.7;
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.out-of-stock .card-img-top {
+    filter: grayscale(30%);
+}
+
+.out-of-stock .badge {
+    opacity: 1;
+    filter: none;
+}
+</style>
+{% endblock %} 

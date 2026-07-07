@@ -1,0 +1,726 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard - AGRICONNECT{% endblock %}
+
+{% block content %}
+<!-- Search Section -->
+<div class="search-section mb-4">
+    <div class="card search-card">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('customer_dashboard') }}" class="search-form" id="searchForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="search-input-group">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" 
+                                   class="form-control search-input" 
+                                   name="search" 
+                                   id="searchInput"
+                                   placeholder="Search vegetables or farmers..." 
+                                   value="{{ request.args.get('search', '') }}"
+                                   autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select filter-select" name="filter" id="filterSelect">
+                            <option value="all" {% if request.args.get('filter') == 'all' %}selected{% endif %}>All</option>
+                            <option value="vegetables" {% if request.args.get('filter') == 'vegetables' %}selected{% endif %}>Vegetables</option>
+                            <option value="farmers" {% if request.args.get('filter') == 'farmers' %}selected{% endif %}>Farmers</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary search-btn w-100">
+                            <i class="fas fa-search me-2"></i>Search
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Search Results Section -->
+{% if request.args.get('search') %}
+<div class="search-results mb-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white py-2">
+            <h5 class="mb-0">
+                <i class="fas fa-search me-2"></i>Search Results
+                {% if request.args.get('filter') != 'all' %}
+                <span class="badge bg-light text-primary ms-2">{{ request.args.get('filter')|title }}</span>
+                {% endif %}
+            </h5>
+        </div>
+        <div class="card-body p-3">
+            {% if search_vegetables or search_farmers %}
+                {% if request.args.get('filter') != 'farmers' and search_vegetables %}
+                <h6 class="text-muted mb-3">Vegetables</h6>
+                <div class="row g-3 mb-4">
+                    {% for vegetable in search_vegetables %}
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card h-100 shadow-sm search-result-card {% if vegetable.stock == 0 %}out-of-stock{% endif %}">
+                            <div class="image-container" style="position: relative; height: 150px; overflow: hidden;">
+                                <img src="{{ vegetable.image_url }}" 
+                                     class="card-img-top" 
+                                     alt="{{ vegetable.name }}" 
+                                     style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background-color: #f8f9fa;">
+                                {% if vegetable.stock == 0 %}
+                                <div class="position-absolute top-0 end-0 m-2">
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="card-body p-3">
+                                <h6 class="card-title mb-2 text-truncate">{{ vegetable.name }}</h6>
+                                <div class="small text-muted mb-2">
+                                    <span class="me-2 fw-bold">₹{{ vegetable.price }}/kg</span>
+                                    <span class="{% if vegetable.stock == 0 %}text-danger{% endif %}">
+                                        {% if vegetable.stock > 0 %}
+                                        Stock: {{ vegetable.stock }} kg
+                                        {% else %}
+                                        Out of Stock
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <p class="card-text small mb-2 text-truncate">{{ vegetable.description[:50] }}{% if vegetable.description|length > 50 %}...{% endif %}</p>
+                                <div class="farmer-info mt-2">
+                                    <small class="text-muted d-block mb-1">
+                                        Sold by: 
+                                        <a href="{{ url_for('farmer_profile', farmer_id=vegetable.farmer.id) }}" class="text-decoration-none">
+                                            {{ vegetable.farmer.name }}
+                                        </a>
+                                        {% set farmer_reviews = vegetable.farmer.reviews_received %}
+                                        {% if farmer_reviews|length > 0 %}
+                                            {% set avg_rating = (farmer_reviews|sum(attribute='rating') / farmer_reviews|length)|round(1) %}
+                                            {% if avg_rating >= 3 %}
+                                                <span class="badge bg-success ms-2">
+                                                    <i class="fas fa-star"></i> {{ avg_rating }}/5
+                                                </span>
+                                            {% elif avg_rating >= 2 %}
+                                                <span class="badge bg-warning text-dark ms-2">
+                                                    <i class="fas fa-star"></i> {{ avg_rating }}/5
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-danger ms-2">
+                                                    <i class="fas fa-star"></i> {{ avg_rating }}/5
+                                                </span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-secondary ms-2">
+                                                <i class="fas fa-star"></i> No ratings
+                                            </span>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if request.args.get('filter') != 'vegetables' and search_farmers %}
+                <h6 class="text-muted mb-2">Farmers</h6>
+                <div class="row g-2">
+                    {% for farmer in search_farmers %}
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card h-100 shadow-sm farmer-card">
+                            <div class="card-body text-center p-2">
+                                <i class="fas fa-user-circle fa-3x text-primary mb-1"></i>
+                                <h6 class="card-title mb-1 text-truncate">{{ farmer.name }}</h6>
+                                <p class="text-muted mb-1 small">
+                                    <i class="fas fa-map-marker-alt me-1"></i>{{ farmer.location }}
+                                </p>
+                                {% set farmer_reviews = farmer.reviews_received %}
+                                {% if farmer_reviews|length > 0 %}
+                                    {% set avg_rating = (farmer_reviews|sum(attribute='rating') / farmer_reviews|length)|round(1) %}
+                                    <div class="rating mb-1">
+                                        {% for i in range(5) %}
+                                            {% if i < avg_rating|int %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                        <span class="ms-1 small text-muted">({{ avg_rating }})</span>
+                                    </div>
+                                {% else %}
+                                    <p class="text-muted mb-1 small">No ratings yet</p>
+                                {% endif %}
+                                <a href="{{ url_for('farmer_profile', farmer_id=farmer.id) }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-store me-1"></i>View Products
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-search fa-3x text-muted mb-2"></i>
+                    <h5 class="text-muted">No results found</h5>
+                    <p class="text-muted">Try different keywords or filters</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <i class="fas fa-user-circle fa-5x text-primary mb-3"></i>
+                <h3 class="card-title">{{ current_user.name }}</h3>
+                <p class="text-muted">{{ current_user.email }}</p>
+                <p class="text-muted">{{ current_user.mobile }}</p>
+                <p class="text-muted"><i class="fas fa-map-marker-alt"></i> {{ current_user.location }}</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#profileModal">
+                        <i class="fas fa-edit me-2"></i>Edit Profile
+                    </button>
+                    <a href="{{ url_for('view_cart') }}" class="btn btn-primary position-relative">
+                        <i class="fas fa-shopping-cart"></i>
+                        {% if current_user.cart %}
+                        {% set cart_items = current_user.cart.items|list %}
+                        {% if cart_items %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ cart_items|length }}
+                        </span>
+                        {% endif %}
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Available Vegetables</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for vegetable in vegetables %}
+                    <div class="col-md-4 col-sm-6">
+                        <div class="card h-100 shadow-sm {% if vegetable.stock == 0 %}out-of-stock{% endif %}">
+                            <img src="{{ vegetable.image_url }}" class="card-img-top" alt="{{ vegetable.name }}" style="height: 150px; object-fit: cover;">
+                            {% if vegetable.stock == 0 %}
+                            <div class="position-absolute top-0 end-0 m-2">
+                                <span class="badge bg-danger">Out of Stock</span>
+                            </div>
+                            {% endif %}
+                            <div class="card-body p-3">
+                                <h6 class="card-title mb-1">{{ vegetable.name }}</h6>
+                                <div class="small text-muted mb-2">
+                                    <span class="me-2">₹{{ vegetable.price }}/kg</span>
+                                    <span class="{% if vegetable.stock == 0 %}text-danger{% endif %}">
+                                        {% if vegetable.stock > 0 %}
+                                        Stock: {{ vegetable.stock }} kg
+                                        {% else %}
+                                        Out of Stock
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <p class="card-text small mb-2">{{ vegetable.description[:50] }}{% if vegetable.description|length > 50 %}...{% endif %}</p>
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        Sold by: 
+                                        <a href="{{ url_for('farmer_profile', farmer_id=vegetable.farmer.id) }}" class="text-decoration-none">
+                                            {{ vegetable.farmer.name }}
+                                        </a>
+                                        {% set farmer_reviews = vegetable.farmer.reviews_received %}
+                                        {% if farmer_reviews|length > 0 %}
+                                            {% set avg_rating = (farmer_reviews|sum(attribute='rating') / farmer_reviews|length)|round(1) %}
+                                            {% if avg_rating >= 3 %}
+                                                <span class="badge bg-success ms-2">
+                                                    <i class="fas fa-star"></i> {{ avg_rating }}/5
+                                                </span>
+                                            {% elif avg_rating >= 2 %}
+                                                <span class="badge bg-warning text-dark ms-2">
+                                                    <i class="fas fa-star"></i> {{ avg_rating }}/5
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-danger ms-2">
+                                                    <i class="fas fa-star"></i> {{ avg_rating }}/5
+                                                </span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-secondary ms-2">
+                                                <i class="fas fa-star"></i> No ratings
+                                            </span>
+                                        {% endif %}
+                                    </small>
+                                </p>
+                                <form method="POST" action="{{ url_for('add_to_cart', vegetable_id=vegetable.id) }}" class="mt-2">
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" 
+                                               class="form-control" 
+                                               name="quantity" 
+                                               min="0.1" 
+                                               step="0.1"
+                                               max="{{ vegetable.stock }}" 
+                                               placeholder="Qty (kg)" 
+                                               required
+                                               {% if vegetable.stock == 0 %}disabled{% endif %}>
+                                        <button type="submit" 
+                                                class="btn btn-primary" 
+                                                {% if vegetable.stock == 0 %}disabled{% endif %}>
+                                            <i class="fas fa-cart-plus"></i> Add to Cart
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Your Orders</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Vegetable</th>
+                                <th>Quantity</th>
+                                <th>Total Price</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td>#{{ order.id }}</td>
+                                <td>{{ order.vegetable.name }}</td>
+                                <td>{{ order.quantity }}</td>
+                                <td>₹{{ order.total_price }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if order.status == 'Delivered' else 'warning' if order.status == 'Order Confirmed' else 'info' if order.status == 'Processing' else 'primary' if order.status == 'Out for Delivery' else 'danger' }}">
+                                        {{ order.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if order.status not in ['Out for Delivery', 'Delivered', 'Cancelled'] %}
+                                    <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal{{ order.id }}">
+                                        Cancel
+                                    </button>
+                                    {% elif order.status == 'Delivered' and not order.review %}
+                                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#reviewModal{{ order.id }}">
+                                        Review
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Your Reviews</h5>
+            </div>
+            <div class="card-body">
+                {% if reviews %}
+                    {% for review in reviews|sort(attribute='created_at', reverse=true) %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">
+                                    <a href="{{ url_for('farmer_profile', farmer_id=review.vegetable.farmer.id) }}" class="text-decoration-none">
+                                        {{ review.vegetable.name }} (by {{ review.vegetable.farmer.name }})
+                                    </a>
+                                </h6>
+                                <div class="text-warning">
+                                    {% for i in range(review.rating) %}
+                                    <i class="fas fa-star"></i>
+                                    {% endfor %}
+                                    {% for i in range(5 - review.rating) %}
+                                    <i class="far fa-star"></i>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="card-text">{{ review.comment }}</p>
+                            <small class="text-muted">Posted on {{ review.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-center text-muted my-3">You haven't written any reviews yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modals -->
+{% for order in orders %}
+{% if order.status not in ['Out for Delivery', 'Delivered', 'Cancelled'] %}
+<div class="modal fade" id="cancelModal{{ order.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cancel Order #{{ order.id }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('cancel_order', order_id=order.id) }}">
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel this order?</p>
+                    <div class="mb-3">
+                        <label for="reason{{ order.id }}" class="form-label">Reason for cancellation</label>
+                        <textarea class="form-control" id="reason{{ order.id }}" name="reason" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-danger">Confirm Cancellation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Review Modals -->
+{% for order in orders %}
+{% if order.status == 'Delivered' and not order.review %}
+<div class="modal fade" id="reviewModal{{ order.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Review Order #{{ order.id }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_review', order_id=order.id) }}">
+                <div class="modal-body">
+                    <p>Please rate your experience with {{ order.vegetable.name }} from {{ order.vegetable.farmer.name }}</p>
+                    <div class="mb-3">
+                        <label class="form-label">Rating</label>
+                        <div class="rating-container">
+                            <input type="radio" id="star5{{ order.id }}" name="rating" value="5" required>
+                            <label for="star5{{ order.id }}"><i class="fas fa-star"></i></label>
+                            <input type="radio" id="star4{{ order.id }}" name="rating" value="4">
+                            <label for="star4{{ order.id }}"><i class="fas fa-star"></i></label>
+                            <input type="radio" id="star3{{ order.id }}" name="rating" value="3">
+                            <label for="star3{{ order.id }}"><i class="fas fa-star"></i></label>
+                            <input type="radio" id="star2{{ order.id }}" name="rating" value="2">
+                            <label for="star2{{ order.id }}"><i class="fas fa-star"></i></label>
+                            <input type="radio" id="star1{{ order.id }}" name="rating" value="1">
+                            <label for="star1{{ order.id }}"><i class="fas fa-star"></i></label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="comment{{ order.id }}" class="form-label">Comment</label>
+                        <textarea class="form-control" id="comment{{ order.id }}" name="comment" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Profile Modal -->
+<div class="modal fade" id="profileModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Profile</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('update_profile') }}">
+                    <div class="mb-3">
+                        <label for="edit_name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="edit_name" name="name" value="{{ current_user.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="edit_email" name="email" value="{{ current_user.email }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_mobile" class="form-label">Mobile Number</label>
+                        <input type="tel" class="form-control" id="edit_mobile" name="mobile" value="{{ current_user.mobile }}" pattern="[0-9]{10}" required>
+                        <div class="form-text">Enter 10-digit mobile number</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_location" class="form-label">Location</label>
+                        <input type="text" class="form-control" id="edit_location" name="location" value="{{ current_user.location }}" required>
+                        <div class="form-text">Enter your full address</div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Search Section Styles */
+.search-section {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+}
+
+.search-card {
+    border: none;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+}
+
+.search-input-group {
+    position: relative;
+}
+
+.search-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+}
+
+.search-input {
+    padding-left: 40px;
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    height: 45px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.search-input:focus {
+    border-color: #28a745;
+    box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+}
+
+.filter-select {
+    height: 45px;
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    font-size: 1rem;
+}
+
+.search-btn {
+    height: 45px;
+    border-radius: 10px;
+    font-size: 1rem;
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.search-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+}
+
+/* Search Results Styles */
+.search-result-card {
+    transition: all 0.3s ease;
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);
+}
+
+.search-result-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.image-container {
+    background-color: #ffffff;
+    border-bottom: 1px solid #eee;
+    padding: 10px;
+}
+
+.farmer-info {
+    padding-top: 8px;
+    border-top: 1px solid #eee;
+}
+
+.rating {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.rating i {
+    font-size: 0.9rem;
+}
+
+.search-results .card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.search-results .card-header {
+    border-radius: 12px 12px 0 0;
+}
+
+.search-results .card-body {
+    background-color: #ffffff;
+}
+
+.out-of-stock {
+    opacity: 0.8;
+}
+
+.out-of-stock:hover {
+    opacity: 1;
+}
+
+/* Existing styles remain unchanged */
+.rating-container {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+}
+
+.rating-container input {
+    display: none;
+}
+
+.rating-container label {
+    color: #ddd;
+    cursor: pointer;
+    font-size: 1.5rem;
+    padding: 0 0.2rem;
+}
+
+.rating-container input:checked ~ label,
+.rating-container input:hover ~ label {
+    color: #ffc107;
+}
+
+.rating-container label:hover,
+.rating-container label:hover ~ label {
+    color: #ffc107;
+}
+
+/* Add this to your existing styles */
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    border-radius: 50px;
+    padding: 10px 25px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+}
+
+.out-of-stock {
+    opacity: 0.5;
+    background-color: rgba(255, 255, 255, 0.3);
+    filter: grayscale(30%) blur(0.5px);
+    transition: all 0.3s ease;
+}
+
+.out-of-stock:hover {
+    opacity: 0.7;
+    background-color: rgba(255, 255, 255, 0.4);
+    filter: grayscale(20%) blur(0.3px);
+}
+
+.out-of-stock .card-img-top {
+    filter: grayscale(30%);
+}
+
+.out-of-stock .badge {
+    opacity: 1;
+    filter: none;
+    background-color: rgba(220, 53, 69, 0.9);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+    const filterSelect = document.getElementById('filterSelect');
+
+    // Function to handle search
+    function handleSearch() {
+        const searchTerm = searchInput.value.trim();
+        const filter = filterSelect.value;
+        
+        if (searchTerm) {
+            searchForm.submit();
+        }
+    }
+
+    // Add event listeners
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleSearch();
+        }
+    });
+
+    filterSelect.addEventListener('change', function() {
+        if (searchInput.value.trim()) {
+            handleSearch();
+        }
+    });
+
+    // Initialize rating text for each review modal
+    document.querySelectorAll('.rating-stars').forEach(stars => {
+        const orderId = stars.id.split('_')[1];
+        const ratingText = document.getElementById(`rating-text-${orderId}`);
+        const inputs = stars.querySelectorAll('input');
+        
+        inputs.forEach(input => {
+            input.addEventListener('change', function() {
+                const rating = this.value;
+                const texts = {
+                    '5': 'Excellent - 5 stars',
+                    '4': 'Very Good - 4 stars',
+                    '3': 'Good - 3 stars',
+                    '2': 'Fair - 2 stars',
+                    '1': 'Poor - 1 star'
+                };
+                ratingText.textContent = texts[rating];
+            });
+        });
+    });
+});
+</script>
+{% endblock %} 

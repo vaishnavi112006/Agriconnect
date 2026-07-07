@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart - AGRICONNECT{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="cart-wrapper">
+        <h2 class="mb-4 text-primary fw-bold cart-title">
+            <i class="fas fa-shopping-cart me-2"></i>Shopping Cart
+        </h2>
+        
+        {% if farmer_items %}
+            {% for farmer_id, data in farmer_items.items() %}
+            <div class="card mb-4 cart-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-circle me-2"></i>
+                        {{ data.farmer.name }}'s Products
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Vegetable</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th>Total</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in data['items'] %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ item.vegetable.image_url }}" alt="{{ item.vegetable.name }}" 
+                                                 class="me-3 rounded shadow-sm product-image">
+                                            <div>
+                                                <h6 class="mb-1 fw-bold product-name">{{ item.vegetable.name }}</h6>
+                                                <small class="text-muted stock-info">
+                                                    <i class="fas fa-box me-1"></i>Stock: {{ item.vegetable.stock }} kg
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold price">₹{{ "%.2f"|format(item.vegetable.price) }}/kg</td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('update_cart_item', item_id=item.id) }}" 
+                                              class="d-flex align-items-center quantity-form">
+                                            <input type="number" name="quantity" value="{{ item.quantity }}" 
+                                                   min="0.1" step="0.1" max="{{ item.vegetable.stock }}" 
+                                                   class="form-control form-control-sm me-2">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary update-btn">
+                                                <i class="fas fa-sync-alt"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td class="fw-bold total-price">₹{{ "%.2f"|format(item.total) }}</td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('remove_cart_item', item_id=item.id) }}" 
+                                              class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-danger remove-btn">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="text-end fw-bold">Subtotal:</td>
+                                    <td colspan="2" class="fw-bold subtotal">₹{{ "%.2f"|format(data.subtotal) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="card mb-4 total-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0 fw-bold total-amount">Total Amount: ₹{{ "%.2f"|format(total_amount) }}</h4>
+                        <form method="POST" action="{{ url_for('place_cart_order') }}">
+                            <button type="submit" class="btn btn-success btn-lg place-order-btn">
+                                <i class="fas fa-shopping-cart me-2"></i>Place Orders
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="text-center py-5 empty-cart">
+                <div class="empty-cart-icon mb-4">
+                    <i class="fas fa-shopping-cart fa-4x"></i>
+                </div>
+                <h3 class="fw-bold mb-3">Your cart is empty</h3>
+                <p class="mb-4">Add some vegetables to your cart to get started!</p>
+                <a href="{{ url_for('customer_dashboard') }}" class="btn btn-primary btn-lg browse-btn">
+                    <i class="fas fa-store me-2"></i>Browse Vegetables
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+body {
+    background: linear-gradient(135deg, rgba(40, 167, 69, 0.1) 0%, rgba(32, 201, 151, 0.1) 100%);
+    font-family: 'Poppins', sans-serif;
+}
+
+.cart-wrapper {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.cart-title {
+    font-size: 2rem;
+    color: #2c3e50;
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+.cart-card {
+    background: white;
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.cart-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    border-radius: 12px 12px 0 0 !important;
+    padding: 1rem 1.5rem;
+}
+
+.card-header h5 {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    background: #f8f9fa;
+    color: #2c3e50;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    padding: 1rem;
+}
+
+.table td {
+    padding: 1rem;
+    vertical-align: middle;
+}
+
+.product-image {
+    width: 70px;
+    height: 70px;
+    object-fit: cover;
+    border-radius: 10px;
+    transition: transform 0.3s ease;
+}
+
+.product-image:hover {
+    transform: scale(1.1);
+}
+
+.product-name {
+    color: #2c3e50;
+    font-size: 1.1rem;
+}
+
+.stock-info {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.price, .total-price {
+    color: #28a745;
+    font-size: 1.1rem;
+}
+
+.quantity-form {
+    max-width: 150px;
+}
+
+.quantity-form input {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 0.5rem;
+}
+
+.update-btn, .remove-btn {
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    transition: all 0.3s ease;
+}
+
+.update-btn:hover, .remove-btn:hover {
+    transform: translateY(-2px);
+}
+
+.total-card {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+
+.total-amount {
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+.place-order-btn {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    border-radius: 10px;
+    padding: 0.8rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.place-order-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+}
+
+.empty-cart {
+    padding: 4rem 2rem;
+}
+
+.empty-cart-icon {
+    color: #6c757d;
+    animation: bounce 2s infinite;
+}
+
+.empty-cart h3 {
+    color: #2c3e50;
+    font-size: 1.8rem;
+}
+
+.empty-cart p {
+    color: #6c757d;
+    font-size: 1.1rem;
+}
+
+.browse-btn {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    border: none;
+    border-radius: 10px;
+    padding: 1rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.browse-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-20px);
+    }
+    60% {
+        transform: translateY(-10px);
+    }
+}
+
+@media (max-width: 768px) {
+    .cart-wrapper {
+        padding: 1rem;
+    }
+    
+    .cart-title {
+        font-size: 1.5rem;
+    }
+    
+    .table th, .table td {
+        padding: 0.75rem;
+    }
+    
+    .product-image {
+        width: 50px;
+        height: 50px;
+    }
+}
+</style>
+{% endblock %} 

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white d-flex align-items-center">
+                    <i class="fas fa-robot fa-2x me-3"></i>
+                    <h4 class="mb-0">Farmer Guide</h4>
+                </div>
+                <div class="card-body">
+                    <div id="chat-messages" class="mb-4" style="height: 400px; overflow-y: auto; background-color: #f8f9fa; border-radius: 10px; padding: 20px;">
+                        <!-- Welcome message -->
+                        <div class="message mb-3">
+                            <div class="assistant-message p-3 bg-info text-white rounded" style="max-width: 80%; margin-left: auto;">
+                                <strong>Assistant:</strong> Hello! I'm your farming assistant. I can help you with:
+                                <ul class="mb-0 mt-2">
+                                    <li>Uploading vegetables</li>
+                                    <li>Setting competitive prices</li>
+                                    <li>Managing stock effectively</li>
+                                    <li>Handling deliveries</li>
+                                    <li>Maximizing profits</li>
+                                    <li>Building customer relationships</li>
+                                    <li>Maintaining product quality</li>
+                                    <li>Marketing strategies</li>
+                                </ul>
+                                <p class="mb-0 mt-2">How can I help you today?</p>
+                            </div>
+                        </div>
+                    </div>
+                    <form id="chat-form" class="mt-3">
+                        <div class="input-group">
+                            <input type="text" id="message-input" class="form-control" placeholder="Ask me anything about farming, uploading vegetables, pricing, etc..." style="border-radius: 20px 0 0 20px;">
+                            <button type="submit" class="btn btn-primary" style="border-radius: 0 20px 20px 0;">
+                                <i class="fas fa-paper-plane"></i> Send
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.message {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.user-message {
+    background-color: #e3f2fd;
+    border-left: 4px solid #2196f3;
+}
+
+.assistant-message {
+    background-color: #2196f3;
+    border-left: 4px solid #1976d2;
+}
+
+#chat-messages::-webkit-scrollbar {
+    width: 8px;
+}
+
+#chat-messages::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+#chat-messages::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+
+#chat-messages::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+.list-group-item {
+    transition: all 0.3s ease;
+}
+
+.list-group-item:hover {
+    background-color: #e3f2fd;
+    transform: translateX(5px);
+}
+</style>
+
+<script>
+function askQuestion(question) {
+    document.getElementById('message-input').value = question;
+    document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+}
+
+document.getElementById('chat-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const messageInput = document.getElementById('message-input');
+    const message = messageInput.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message to chat
+    const chatMessages = document.getElementById('chat-messages');
+    chatMessages.innerHTML += `
+        <div class="message mb-3">
+            <div class="user-message p-3 rounded" style="max-width: 80%;">
+                <strong>You:</strong> ${message}
+            </div>
+        </div>
+    `;
+    
+    // Clear input
+    messageInput.value = '';
+    
+    try {
+        const response = await fetch('/farmer/ask_assistant', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `message=${encodeURIComponent(message)}`
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            // Add assistant response to chat
+            chatMessages.innerHTML += `
+                <div class="message mb-3">
+                    <div class="assistant-message p-3 text-white rounded" style="max-width: 80%; margin-left: auto;">
+                        <strong>Assistant:</strong> ${data.response.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+        } else {
+            throw new Error(data.error || 'Failed to get response');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        chatMessages.innerHTML += `
+            <div class="message mb-3">
+                <div class="assistant-message p-3 bg-danger text-white rounded" style="max-width: 80%; margin-left: auto;">
+                    <strong>Error:</strong> Failed to get response. Please try again.
+                </div>
+            </div>
+        `;
+    }
+    
+    // Scroll to bottom
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+});
+</script>
+{% endblock %} 

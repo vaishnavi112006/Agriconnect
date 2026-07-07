@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to AGRICONNECT{% endblock %}
+
+{% block content %}
+
+<div class="row align-items-center min-vh-75">
+    <div class="col-12 text-center">
+        <h1 class="display-4 fw-bold mb-4 text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">Connect Farmers with Customers</h1>
+        <p class="lead mb-4 text-white" style="text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">A platform that brings fresh produce directly from farmers to your doorstep. Join us to experience farm-fresh vegetables at their best!</p>
+        <div class="d-grid gap-4 d-md-flex justify-content-center">
+            <a href="{{ url_for('register') }}?type=farmer" class="btn btn-success btn-lg px-5 py-3 register-btn">
+                <i class="fas fa-tractor me-2"></i>Register as Farmer
+            </a>
+            <a href="{{ url_for('register') }}?type=customer" class="btn btn-success btn-lg px-5 py-3 register-btn">
+                <i class="fas fa-shopping-basket me-2"></i>Register as Customer
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.register-btn {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+    transition: all 0.3s ease;
+}
+
+.register-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+    background: linear-gradient(135deg, #2dc653 0%, #23e6b0 100%);
+}
+
+.register-btn:active {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+}
+
+.register-btn i {
+    font-size: 1.4rem;
+    vertical-align: middle;
+}
+</style>
+
+<div class="row mt-5">
+    <div class="col-12 text-center mb-4">
+        <h2 class="fw-bold text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">Why Choose AGRICONNECT?</h2>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-leaf fa-3x text-success mb-3"></i>
+                <h3 class="card-title">Fresh Produce</h3>
+                <p class="card-text">Get farm-fresh vegetables directly from local farmers, ensuring the best quality and taste.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-handshake fa-3x text-success mb-3"></i>
+                <h3 class="card-title">Direct Connection</h3>
+                <p class="card-text">Connect directly with farmers, eliminating middlemen and ensuring fair prices.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-truck fa-3x text-success mb-3"></i>
+                <h3 class="card-title">Easy Delivery</h3>
+                <p class="card-text">Convenient delivery options to get your fresh produce right at your doorstep.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

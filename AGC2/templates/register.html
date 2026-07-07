@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Register - AGRICONNECT{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title text-center mb-4">Create an Account</h2>
+                <form method="POST" action="{{ url_for('register') }}" id="registerForm">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="mobile" class="form-label">Mobile Number</label>
+                        <input type="tel" class="form-control" id="mobile" name="mobile" pattern="[0-9]{10}" required>
+                        <div class="form-text">Enter 10-digit mobile number</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="location" class="form-label">Location</label>
+                        <input type="text" class="form-control" id="location" name="location" required>
+                        <div class="form-text">Enter your full address</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="password" name="password" required>
+                            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="form-text small">
+                            <span id="lengthCheck" class="text-danger"><i class="fas fa-circle tiny-dot"></i> 6+ chars</span>
+                            <span id="letterCheck" class="text-danger"><i class="fas fa-circle tiny-dot"></i> 1 letter</span>
+                            <span id="numberCheck" class="text-danger"><i class="fas fa-circle tiny-dot"></i> 1 number</span>
+                            <span id="specialCheck" class="text-danger"><i class="fas fa-circle tiny-dot"></i> 1 special char</span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="user_type" class="form-label">Register As</label>
+                        <select class="form-select" id="user_type" name="user_type" required>
+                            <option value="" disabled selected>Select user type</option>
+                            <option value="customer">Customer</option>
+                            <option value="farmer">Farmer</option>
+                        </select>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Register</button>
+                    </div>
+                </form>
+                <div class="text-center mt-3">
+                    <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Validation Modal -->
+<div class="modal fade" id="validationModal" tabindex="-1" aria-labelledby="validationModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="validationModalLabel">Validation Error</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="validationMessage">
+                <!-- Validation message will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const togglePassword = document.getElementById('togglePassword');
+    const password = document.getElementById('password');
+    const form = document.getElementById('registerForm');
+    const validationModal = new bootstrap.Modal(document.getElementById('validationModal'));
+    
+    function togglePasswordVisibility(input, button) {
+        const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+        input.setAttribute('type', type);
+        button.querySelector('i').classList.toggle('fa-eye');
+        button.querySelector('i').classList.toggle('fa-eye-slash');
+    }
+    
+    function updateValidationIcons() {
+        const pass = password.value;
+        
+        // Length check
+        const lengthCheck = document.getElementById('lengthCheck');
+        if (pass.length >= 6) {
+            lengthCheck.classList.remove('text-danger');
+            lengthCheck.classList.add('text-success');
+            lengthCheck.querySelector('i').classList.remove('fa-circle');
+            lengthCheck.querySelector('i').classList.add('fa-check');
+        } else {
+            lengthCheck.classList.remove('text-success');
+            lengthCheck.classList.add('text-danger');
+            lengthCheck.querySelector('i').classList.remove('fa-check');
+            lengthCheck.querySelector('i').classList.add('fa-circle');
+        }
+        
+        // Letter check
+        const letterCheck = document.getElementById('letterCheck');
+        if (/[A-Za-z]/.test(pass)) {
+            letterCheck.classList.remove('text-danger');
+            letterCheck.classList.add('text-success');
+            letterCheck.querySelector('i').classList.remove('fa-circle');
+            letterCheck.querySelector('i').classList.add('fa-check');
+        } else {
+            letterCheck.classList.remove('text-success');
+            letterCheck.classList.add('text-danger');
+            letterCheck.querySelector('i').classList.remove('fa-check');
+            letterCheck.querySelector('i').classList.add('fa-circle');
+        }
+        
+        // Number check
+        const numberCheck = document.getElementById('numberCheck');
+        if (/\d/.test(pass)) {
+            numberCheck.classList.remove('text-danger');
+            numberCheck.classList.add('text-success');
+            numberCheck.querySelector('i').classList.remove('fa-circle');
+            numberCheck.querySelector('i').classList.add('fa-check');
+        } else {
+            numberCheck.classList.remove('text-success');
+            numberCheck.classList.add('text-danger');
+            numberCheck.querySelector('i').classList.remove('fa-check');
+            numberCheck.querySelector('i').classList.add('fa-circle');
+        }
+        
+        // Special character check
+        const specialCheck = document.getElementById('specialCheck');
+        if (/[@$!%*#?&]/.test(pass)) {
+            specialCheck.classList.remove('text-danger');
+            specialCheck.classList.add('text-success');
+            specialCheck.querySelector('i').classList.remove('fa-circle');
+            specialCheck.querySelector('i').classList.add('fa-check');
+        } else {
+            specialCheck.classList.remove('text-success');
+            specialCheck.classList.add('text-danger');
+            specialCheck.querySelector('i').classList.remove('fa-check');
+            specialCheck.querySelector('i').classList.add('fa-circle');
+        }
+    }
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const pass = password.value;
+        const errors = [];
+        
+        if (pass.length < 6) {
+            errors.push('Password must be at least 6 characters long');
+        }
+        if (!/[A-Za-z]/.test(pass)) {
+            errors.push('Password must contain at least one letter');
+        }
+        if (!/\d/.test(pass)) {
+            errors.push('Password must contain at least one number');
+        }
+        if (!/[@$!%*#?&]/.test(pass)) {
+            errors.push('Password must contain at least one special character (@$!%*#?&)');
+        }
+        
+        if (errors.length > 0) {
+            document.getElementById('validationMessage').innerHTML = 
+                '<ul class="mb-0">' + 
+                errors.map(error => `<li>${error}</li>`).join('') + 
+                '</ul>';
+            validationModal.show();
+        } else {
+            form.submit();
+        }
+    });
+    
+    togglePassword.addEventListener('click', function() {
+        togglePasswordVisibility(password, this);
+    });
+    
+    password.addEventListener('input', updateValidationIcons);
+});
+</script>
+
+<style>
+.tiny-dot {
+    font-size: 0.5rem;
+    margin-right: 2px;
+}
+</style>
+{% endblock %} 
